@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+
+<!-- ===================================================== -->
+<!-- تنظیمات اولیه صفحه -->
+<!-- ===================================================== -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فرم بازدید</title>
+
+<!-- ===================================================== -->
+<!-- کتابخانه اکسل با پشتیبانی از رنگ سلول -->
+<!-- ===================================================== -->
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+<!-- ===================================================== -->
+<!-- استایل‌های صفحه -->
+<!-- ===================================================== -->
+
+<style>
+body{
+    font-family:tahoma;
+    background:#f5f0f8;
+    margin:0;
+}
+
+/* =========================
+   کانتینر اصلی
+========================= */
+
+.wrap{
+    max-width:720px;
+    margin:auto;
+    padding:12px;
+}
+
+/* =========================
+   سکشن‌ها
+========================= */
+
+.sec{
+    background:#fff;
+    padding:14px;
+    margin-top:12px;
+    border-radius:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* =========================
+   هات‌لاین
+========================= */
+
+.hl-row{
+    display:flex;
+    gap:8px;
+    align-items:center;
+}
+
+.hl-inp{
+    flex:1;
+    padding:10px;
+    border:1px solid #ddd;
+    border-radius:10px;
+    outline:none;
+    transition:0.2s;
+}
+
+.hl-inp:focus{
+    border-color:#6B2D8B;
+    box-shadow:0 0 0 2px rgba(107,45,139,0.15);
+}
+
+.hl-btn{
+    background:#6B2D8B;
+    color:#fff;
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.hl-btn:hover{
+    background:#582172;
+}
+
+/* =========================
+   جدول نمایش اطلاعات
+========================= */
+
+.ag-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:8px;
+    margin-top:10px;
+}
+
+.ab{
+    background:#fafafa;
+    border:1px solid #eee;
+    padding:10px;
+    border-radius:10px;
+    transition:0.2s;
+}
+
+.ab:hover{
+    border-color:#ddd;
+}
+
+.ab label{
+    font-size:11px;
+    color:#666;
+    display:block;
+    margin-bottom:4px;
+}
+
+.ab .v{
+    font-weight:700;
+    font-size:13px;
+    outline:none;
+}
+
+/* ✅ اضافه شد برای input های داخل .v */
+.ab .v input,
+.ab .v select,
+.ab .v textarea{
+    width:100%;
+    font-weight:700;
+    font-size:13px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    padding:6px;
+    outline:none;
+}
+
+/* =========================
+   دکمه اصلی
+========================= */
+
+.bn{
+    background:#6B2D8B;
+    color:#fff;
+    border:none;
+    padding:12px;
+    width:100%;
+    border-radius:10px;
+    margin-top:10px;
+    cursor:pointer;
+}
+
+.bn:hover{
+    background:#582172;
+}
+
+/* =========================
+   تیتر بخش‌ها
+========================= */
+
+.smallTitle{
+    font-weight:700;
+    margin-top:16px;
+    margin-bottom:6px;
+    font-size:13px;
+}
+
+.hidden{
+    display:none;
+}
+
+.file-box{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    padding:10px;
+    border:1px dashed #bbb;
+    border-radius:10px;
+    background:#fff;
+}
+
+.file-input{
+    flex:1;
+}
+
+/* =========================
+   تصاویر بازدید
+========================= */
+
+.photoBox{
+    margin-top:10px;
+}
+
+.photoItem{
+    background:#fff;
+    border:1px dashed #bbb;
+    border-radius:10px;
+    padding:10px;
+    margin-bottom:10px;
+}
+
+.photoPreview{
+    width:100%;
+    max-height:220px;
+    object-fit:contain;
+    border-radius:10px;
+    margin-top:8px;
+    display:block;
+}
+
+.photoInput{
+    width:100%;
+}
+
+.photoAddBtn{
+    margin-top:8px;
+    background:#6B2D8B;
+    color:#fff;
+    border:none;
+    padding:10px;
+    border-radius:10px;
+    cursor:pointer;
+    width:100%;
+}
+
+
+</style>
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+
+<body>
+
+<!-- ===================================================== -->
+<!-- کانتینر اصلی صفحه -->
+<!-- ===================================================== -->
+
+<div class="wrap">
+
+<!-- ================================================= -->
+<!-- انتخاب فایل اکسل -->
+<!-- ================================================= -->
+
+<div class="sec file-box">
+    <input type="file" id="excelFile" class="file-input" style="display:none">
+    <button class="bn" onclick="document.getElementById('excelFile').click()">
+        بارگذاری فایل اکسل
+    </button>
+</div>
+<!-- ================================================= -->
+<!-- جستجوی هات‌لاین -->
+<!-- ================================================= -->
+
+<div class="sec">
+    <div class="hl-row">
+        <input id="hl" class="hl-inp" placeholder="هات‌لاین">
+        <button class="hl-btn" onclick="findAgent()">جستجو</button>
+    </div>
+</div>
+    <!-- ================================================= -->
+    <!-- نمایش اطلاعات نماینده -->
+    <!-- ================================================= -->
+
+    <div id="agBox" class="sec hidden">
+
+        <!-- اطلاعات اکسل -->
+        <div id="agGrid" class="ag-grid"></div>
+
+<!-- =============================== -->
+<!-- اطلاعات بازدید -->
+<!-- =============================== -->
+
+<div class="smallTitle">اطلاعات بازدید</div>
+
+<div class="ag-grid">
+
+  <div class="ab">
+    <label>نام بازدیدکننده</label>
+    <div class="v"><input id="visitorName" class="hl-inp"></div>
+  </div>
+
+  <div class="ab">
+    <label>تاریخ بازدید</label>
+    <div class="v"><input id="visitDate" class="hl-inp"></div>
+  </div>
+
+  <div class="ab">
+    <label>ساعت شروع</label>
+    <div class="v"><input id="visitStartTime" class="hl-inp"></div>
+  </div>
+
+  <div class="ab">
+    <label>ساعت پایان</label>
+    <div class="v"><input id="visitEndTime" class="hl-inp"></div>
+  </div>
+
+</div>
+
+<div class="smallTitle">وضعیت نمایندگی</div>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+
+  <label><input type="radio" name="agencyStatus" value="دایر"> دایر</label>
+  <label><input type="radio" name="agencyStatus" value="تعطیل"> تعطیل</label>
+  <label><input type="radio" name="agencyStatus" value="جمع آوری"> جمع آوری</label>
+  <label><input type="radio" name="agencyStatus" value="واگذاری"> واگذاری</label>
+
+</div>
+
+<div class="smallTitle">نوع بازدید</div>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+
+  <label><input type="radio" name="visitType" value="نماینده"> نماینده</label>
+  <label><input type="radio" name="visitType" value="کاربر"> کاربر</label>
+
+</div>
+
+<div class="ag-grid">
+<div class="ab">
+    <label>اسناد جمع‌آوری شده</label>
+    <div class="v">
+      <input id="visitSuggestion" class="hl-inp">
+    </div>
+</div>
+
+<div class="ab">
+    <label>موجودی سیم‌کارت</label>
+    <div class="v">
+      <input id="shopExists" class="hl-inp">
+    </div>
+</div>
+
+<div class="ab">
+    <label>اسناد قابل جمع‌آوری</label>
+    <div class="v">
+      <input id="collectableDocs" class="hl-inp" readonly>
+    </div>
+</div>
+
+<div class="ab">
+    <label>فروش ماه گذشته</label>
+    <div class="v">
+      <input id="pastOpportunities" class="hl-inp" readonly>
+    </div>
+</div>
+
+<div class="ab">
+    <label>تاریخ آخرین بازدید</label>
+    <div class="v">
+      <input id="visitLast" class="hl-inp" readonly>
+    </div>
+</div>
+
+</div>
+<!-- =============================== -->
+<!-- ارزیابی مهارت -->
+<!-- =============================== -->
+
+<div class="smallTitle">ارزیابی مهارت</div>
+
+<table style="width:100%;margin-top:10px;border-collapse:collapse;font-size:12px">
+
+  <tr>
+    <th></th>
+    <th>ضعیف</th>
+    <th>متوسط</th>
+    <th>مناسب</th>
+  </tr>
+
+  <tr>
+    <td>مهارت در استفاده از سامانه و ارائه خدمات</td>
+    <td><input type="radio" name="m1" value="ضعیف"></td>
+    <td><input type="radio" name="m1" value="متوسط"></td>
+    <td><input type="radio" name="m1" value="مناسب"></td>
+  </tr>
+
+  <tr>
+    <td>مهارت در استفاده از ایمیل نمایندگان</td>
+    <td><input type="radio" name="m2" value="ضعیف"></td>
+    <td><input type="radio" name="m2" value="متوسط"></td>
+    <td><input type="radio" name="m2" value="مناسب"></td>
+  </tr>
+
+  <tr>
+    <td>مهارت در تکمیل، بایگانی مدارک ثبت نام و احراز هویت</td>
+    <td><input type="radio" name="m3" value="ضعیف"></td>
+    <td><input type="radio" name="m3" value="متوسط"></td>
+    <td><input type="radio" name="m3" value="مناسب"></td>
+  </tr>
+
+  <tr>
+    <td>تسلط بر جشنواره و طرح‌های تجاری رایتل</td>
+    <td><input type="radio" name="m4" value="ضعیف"></td>
+    <td><input type="radio" name="m4" value="متوسط"></td>
+    <td><input type="radio" name="m4" value="مناسب"></td>
+  </tr>
+
+  <tr>
+    <td>تسلط بر کدهای دستوری و نرم‌افزارهای رایتل</td>
+    <td><input type="radio" name="m5" value="ضعیف"></td>
+    <td><input type="radio" name="m5" value="متوسط"></td>
+    <td><input type="radio" name="m5" value="مناسب"></td>
+  </tr>
+
+</table>
+<!-- =============================== -->
+<!-- یادداشت -->
+<!-- =============================== -->
+
+<div class="smallTitle">یادداشت</div>
+
+<textarea id="note" class="hl-inp" style="height:80px"></textarea>
+
+
+<!-- =============================== -->
+<!-- برند -->
+<!-- =============================== -->
+
+<div class="smallTitle">برند</div>
+
+<!-- =============================== -->
+<!-- موقعیت مکانی -->
+<!-- =============================== -->
+
+<div class="smallTitle">موقعیت مکانی</div>
+
+<div class="ag-grid">
+
+  <div class="ab">
+    <label>عرض جغرافیایی (N)</label>
+    <div class="v">
+      <input id="fileLatitude" class="hl-inp" readonly>
+    </div>
+  </div>
+
+  <div class="ab">
+    <label>طول جغرافیایی (E)</label>
+    <div class="v">
+      <input id="fileLongitude" class="hl-inp" readonly>
+    </div>
+  </div>
+
+  <div class="ab">
+    <label>عرض جغرافیایی GPS</label>
+    <div class="v">
+      <input id="gpsLatitude" class="hl-inp">
+    </div>
+  </div>
+
+  <div class="ab">
+    <label>طول جغرافیایی GPS</label>
+    <div class="v">
+      <input id="gpsLongitude" class="hl-inp">
+    </div>
+  </div>
+
+</div>
+
+<button type="button" class="bn" id="btnGetGps">
+    اخذ موقعیت از GPS گوشی
+</button>
+
+<div class="ag-grid">
+
+  <div class="ab">
+    <label>نوع موقعیت</label>
+    <div class="v">
+      <select id="locationType" class="hl-inp">
+        <option value=""></option>
+        <option value="خیابان اصلی">خیابان اصلی</option>
+        <option value="خیابان فرعی">خیابان فرعی</option>
+        <option value="میدان اصلی">میدان اصلی</option>
+        <option value="میدان فرعی">میدان فرعی</option>
+        <option value="کوچه">کوچه</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="ab">
+    <label>نوع محل</label>
+    <div class="v">
+      <select id="locationPlaceType" class="hl-inp">
+        <option value=""></option>
+        <option value="مجتمع تجاری">مجتمع تجاری</option>
+        <option value="مجتمع اداری">مجتمع اداری</option>
+        <option value="خارج از مجتمع">خارج از مجتمع</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="ab">
+    <label>وضعیت موقعیت</label>
+    <div class="v">
+      <select id="locationStatus" class="hl-inp">
+        <option value=""></option>
+        <option value="بسیار مناسب">بسیار مناسب</option>
+        <option value="مناسب">مناسب</option>
+        <option value="دورافتاده">دورافتاده</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="ab">
+    <label>متراژ</label>
+    <div class="v">
+      <input id="shopArea" type="number" class="hl-inp">
+    </div>
+  </div>
+
+</div>
+
+<!-- =============================== -->
+<!-- دید نمایندگی -->
+<!-- =============================== -->
+
+<div class="smallTitle">دید نمایندگی</div>
+
+<div class="ab">
+
+  <label>نمای بیرونی</label>
+
+  <div style="margin-top:8px">
+    <label><input type="radio" name="outerView" value="رایتل"> رایتل</label>
+    <label><input type="radio" name="outerView" value="همراه اول"> همراه اول</label>
+    <label><input type="radio" name="outerView" value="ایرانسل"> ایرانسل</label>
+    <label><input type="radio" name="outerView" value="سایر"> سایر</label>
+  </div>
+
+</div>
+
+<div class="ab" style="margin-top:10px">
+
+  <label>رایتل در نمای بیرونی</label>
+
+  <div style="margin-top:8px">
+    <label><input type="radio" name="outerRightel" value="مناسب"> مناسب</label>
+    <label><input type="radio" name="outerRightel" value="ضعیف"> ضعیف</label>
+    <label><input type="radio" name="outerRightel" value="وجود ندارد"> وجود ندارد</label>
+  </div>
+
+</div>
+
+<div class="ab" style="margin-top:10px">
+
+  <label>نمای داخلی</label>
+
+  <div style="margin-top:8px">
+    <label><input type="radio" name="innerView" value="رایتل"> رایتل</label>
+    <label><input type="radio" name="innerView" value="همراه اول"> همراه اول</label>
+    <label><input type="radio" name="innerView" value="ایرانسل"> ایرانسل</label>
+    <label><input type="radio" name="innerView" value="سایر"> سایر</label>
+  </div>
+
+</div>
+
+<div class="ab" style="margin-top:10px">
+
+  <label>رایتل در نمای داخلی</label>
+
+  <div style="margin-top:8px">
+    <label><input type="radio" name="innerRightel" value="مناسب"> مناسب</label>
+    <label><input type="radio" name="innerRightel" value="ضعیف"> ضعیف</label>
+    <label><input type="radio" name="innerRightel" value="وجود ندارد"> وجود ندارد</label>
+  </div>
+
+</div>
+
+<!-- =============================== -->
+<!-- برندینگ -->
+<!-- =============================== -->
+
+<div class="smallTitle">برندینگ</div>
+
+<table style="width:100%;margin-top:10px;border-collapse:collapse;font-size:12px">
+
+  <tr>
+    <th>آیتم</th>
+    <th>رایتل</th>
+    <th>ایرانسل</th>
+    <th>همراه اول</th>
+    <th>سایر</th>
+  </tr>
+
+  <tr>
+    <td>تابلو سردر</td>
+    <td><input type="checkbox" name="branding_signboard_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_signboard_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_signboard_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_signboard_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>مش شیشه</td>
+    <td><input type="checkbox" name="branding_glassmesh_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_glassmesh_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_glassmesh_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_glassmesh_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>سایبان</td>
+    <td><input type="checkbox" name="branding_awning_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_awning_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_awning_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_awning_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>دکوراسیون اختصاصی</td>
+    <td><input type="checkbox" name="branding_decoration_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_decoration_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_decoration_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_decoration_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>ساعت دیواری</td>
+    <td><input type="checkbox" name="branding_clock_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_clock_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_clock_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_clock_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>استیکر</td>
+    <td><input type="checkbox" name="branding_sticker_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_sticker_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_sticker_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_sticker_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>پوستر</td>
+    <td><input type="checkbox" name="branding_poster_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_poster_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_poster_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_poster_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>بروشور و فلایر</td>
+    <td><input type="checkbox" name="branding_brochure_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_brochure_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_brochure_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_brochure_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>استند</td>
+    <td><input type="checkbox" name="branding_stand_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_stand_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_stand_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_stand_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>دانگلر</td>
+    <td><input type="checkbox" name="branding_dangler_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_dangler_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_dangler_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_dangler_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>لایت باکس</td>
+    <td><input type="checkbox" name="branding_lightbox_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_lightbox_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_lightbox_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_lightbox_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>پرچم ساحلی</td>
+    <td><input type="checkbox" name="branding_beachflag_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_beachflag_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_beachflag_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_beachflag_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>بنر</td>
+    <td><input type="checkbox" name="branding_banner_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_banner_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_banner_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_banner_other" value="1"></td>
+  </tr>
+
+  <tr>
+    <td>سایر</td>
+    <td><input type="checkbox" name="branding_other_rightel" value="1"></td>
+    <td><input type="checkbox" name="branding_other_irancell" value="1"></td>
+    <td><input type="checkbox" name="branding_other_hamrah" value="1"></td>
+    <td><input type="checkbox" name="branding_other_other" value="1"></td>
+  </tr>
+
+</table>
+<!-- =============================== -->
+<!-- توضیحات برند -->
+<!-- =============================== -->
+
+<div class="smallTitle">توضیحات</div>
+
+<textarea id="brandingNote" class="hl-inp" style="height:100px"></textarea>
+
+
+<!-- ===================================================== -->
+<!-- کدهای جاوااسکریپت -->
+<!-- ===================================================== -->
+<script>
+
+let SESSION_DATE = new Date().toISOString().split("T")[0];
+
+/* ===================================================== */
+/* GLOBAL STORAGE */
+/* ===================================================== */
+
+let DATA = [];
+let CACHE = [];
+let CURRENT = null;
+let CHANGED = {};
+
+/* عکس‌های هر هات‌لاین */
+let PHOTOS = {};
+
+/* IndexedDB */
+let DB = null;
+
+
+function getLocalTime(){
+    const d = new Date();
+
+    const pad = (n) => String(n).padStart(2, "0");
+
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function getShamsiDate(){
+
+    const d = new Date();
+
+    let gy = d.getFullYear();
+    const gm = d.getMonth() + 1;
+    const gd = d.getDate();
+
+    const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+    let jy = gy <= 1600 ? 0 : 979;
+
+    gy = (gy <= 1600) ? gy - 621 : gy - 1600;
+
+    let gy2 = (gm > 2) ? (gy + 1) : gy;
+
+    let days = 365 * gy
+        + Math.floor((gy2 + 3) / 4)
+        - Math.floor((gy2 + 99) / 100)
+        + Math.floor((gy2 + 399) / 400)
+        - 80 + gd + g_d_m[gm - 1];
+
+    jy += 33 * Math.floor(days / 12053);
+    days %= 12053;
+
+    jy += 4 * Math.floor(days / 1461);
+    days %= 1461;
+
+    if (days > 365) {
+        jy += Math.floor((days - 1) / 365);
+        days = (days - 1) % 365;
+    }
+
+    const jm = (days < 186)
+        ? 1 + Math.floor(days / 31)
+        : 7 + Math.floor((days - 186) / 30);
+
+    const jd = (days < 186)
+        ? 1 + (days % 31)
+        : 1 + ((days - 186) % 30);
+
+    const pad = (n) => String(n).padStart(2, "0");
+
+    return `${jy}${pad(jm)}${pad(jd)}`;
+}
+/* ===================================================== */
+/* INDEXED DB */
+/* ===================================================== */
+
+function initDB(){
+
+    const request = indexedDB.open("VisitFormDB", 1);
+
+    request.onupgradeneeded = function(e){
+
+        DB = e.target.result;
+
+        if(!DB.objectStoreNames.contains("app")){
+            DB.createObjectStore("app");
+        }
+    };
+
+    request.onsuccess = function(e){
+
+        DB = e.target.result;
+
+        console.log("DB Ready");
+
+        // اجرای restore بعد از آماده شدن DB
+        restoreApp();
+
+    };
+
+    request.onerror = function(){
+
+        console.log("DB Error");
+
+    };
+	request.onblocked = function(){
+    console.log("DB blocked - close other tabs");
+};
+}
+
+initDB();
+
+/* ===================================================== */
+/* DB LOAD */
+/* ===================================================== */
+
+function dbLoad(key){
+
+    return new Promise((resolve)=>{
+
+        try{
+
+            if(!DB){
+                resolve(null);
+                return;
+            }
+
+            const tx = DB.transaction(["app"],"readonly");
+            const store = tx.objectStore("app");
+
+            const req = store.get(key);
+
+            req.onsuccess = function(){
+                resolve(req.result ?? null);
+            };
+
+            req.onerror = function(){
+                resolve(null);
+            };
+
+        }catch(err){
+            console.log("DB Load Error:", err);
+            resolve(null);
+        }
+
+    });
+}
+/* ===================================================== */
+/* RESTORE APP */
+/* ===================================================== */
+
+async function restoreApp(){
+
+    try{
+
+        const cache = await dbLoad("CACHE");
+        const changed = await dbLoad("CHANGED");
+        const photos = await dbLoad("PHOTOS");
+        const data = await dbLoad("DATA");
+
+        // CACHE
+        if(Array.isArray(cache)){
+            CACHE = cache;
+        } else {
+            CACHE = [];
+        }
+
+        // CHANGED
+        if(changed && typeof changed === "object"){
+            CHANGED = changed;
+        } else {
+            CHANGED = {};
+        }
+
+        // PHOTOS
+        if(photos && typeof photos === "object"){
+            PHOTOS = photos;
+        } else {
+            PHOTOS = {};
+        }
+
+        // DATA
+        if(Array.isArray(data)){
+            DATA = data;
+        } else {
+            DATA = [];
+        }
+
+        console.log("Restore Done", {
+            CACHE,
+            CHANGED,
+            PHOTOS,
+            DATA
+        });
+
+        // فقط تعیین آخرین رکورد در حافظه
+        if(CACHE.length > 0){
+            CURRENT = CACHE[CACHE.length - 1];
+        }
+
+    }catch(err){
+        console.log("Restore Error:", err);
+    }
+
+}
+
+/* ===================================================== */
+/* DB SAVE */
+/* ===================================================== */
+
+function dbSave(key,value){
+
+    if(!DB) return;
+
+    const tx = DB.transaction(["app"],"readwrite");
+    const store = tx.objectStore("app");
+
+    store.put(value,key);
+}
+
+/* ===================================================== */
+/* DB DELETE */
+/* ===================================================== */
+
+function dbDelete(key){
+
+    if(!DB) return;
+
+    const tx = DB.transaction(["app"],"readwrite");
+    const store = tx.objectStore("app");
+
+    store.delete(key);
+}
+
+
+/* ===================================================== */
+/* متغیرهای سراسری */
+/* ===================================================== */
+async function exportZipWithImages(){
+
+    try{
+
+        if(!CACHE || CACHE.length === 0){
+            alert("ابتدا ذخیره سازی موقت انجام شود");
+            return;
+        }
+
+        if(typeof JSZip === "undefined"){
+            alert("JSZip لود نشده است");
+            return;
+        }
+
+        const zip = new JSZip();
+
+        // =========================
+        // فقط تصاویر (بدون اکسل)
+        // =========================
+
+        const grouped = {};
+
+        for(const key in PHOTOS){
+
+            const group = PHOTOS[key];
+
+            const hotline = group.hotline || "agent";
+            const date = (group.date || "no-date").replaceAll("/", "");
+
+            if(!grouped[hotline]){
+                grouped[hotline] = zip.folder(hotline);
+            }
+
+            group.items.forEach((img, index) => {
+
+                const name = `${hotline}_${date}_${index + 1}.jpg`;
+
+                grouped[hotline].file(name, img.blob, { binary: true });
+
+            });
+        }
+
+        const blob = await zip.generateAsync({
+            type: "blob",
+            compression: "STORE"
+        });
+
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `images-export.zip`;
+        a.click();
+
+    }catch(err){
+        console.log(err);
+        alert("خطا در خروجی ZIP");
+    }
+}
+
+function renderPhotos() {
+    const box = document.getElementById("photoBox");
+    if (!box) return;
+
+    box.querySelectorAll("img").forEach(img => {
+        if (img.src && img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
+    });
+    box.innerHTML = "";
+
+    // اصلاح: اگر CURRENT هنوز انتخاب نشده، یک ورودی خالی نشان بده
+    if (!CURRENT) {
+        photoCounter = 1;
+        createPhotoInput(1);
+        return;
+    }
+
+    const photoKey = getPhotoKey(CURRENT);
+    const list = PHOTOS[photoKey]?.items || [];
+
+    // ساخت لیست عکس‌های موجود
+    list.forEach((p, i) => {
+        createPhotoInput(i + 1);
+        const img = box.lastElementChild.querySelector("img");
+        img.src = URL.createObjectURL(p.blob);
+        img.style.display = "block";
+    });
+
+    // تنظیم کانتر برای ورودی بعدی
+    photoCounter = list.length + 1;
+    createPhotoInput(photoCounter);
+}
+
+
+/* ===================================================== */
+/* LOAD EXCEL */
+/* ===================================================== */
+
+document.getElementById("excelFile").addEventListener("change", function(e){
+
+    let file = e.target.files[0];
+
+    if(!file){
+        alert("فایلی انتخاب نشده");
+        return;
+    }
+
+    let reader = new FileReader();
+
+    reader.onload = function(evt){
+
+        try{
+
+            let wb = XLSX.read(evt.target.result,{type:"array"});
+            let sh = wb.Sheets[wb.SheetNames[0]];
+
+            DATA = XLSX.utils.sheet_to_json(sh,{
+                defval:""
+            });
+
+            dbSave("DATA", DATA);
+
+            alert("اکسل لود شد - تعداد رکورد: " + DATA.length);
+
+        }catch(err){
+
+            alert("خطا: " + err.message);
+            console.error(err);
+
+        }
+    };
+
+    reader.readAsArrayBuffer(file);
+});	
+/* ===================================================== */
+/* FIND AGENT (FINAL FIXED) */
+/* ===================================================== */
+function findAgent(){
+
+    const hl = document.getElementById("hl")?.value?.trim();
+
+    if(!hl){
+        alert("هات لاین وارد نشده");
+        return;
+    }
+
+    resetForm();
+
+document.getElementById("visitDate").value =
+    document.getElementById("visitDate").value || getShamsiDate();
+
+document.getElementById("visitStartTime").value =
+    document.getElementById("visitStartTime").value || getLocalTime();
+
+    const key = String(hl).trim();
+
+    CURRENT =
+        CACHE.find(x => String(x["هات لاین"] ?? "").trim() === key)
+        ||
+        DATA.find(x => String(x["هات لاین"] ?? "").trim() === key);
+
+    if(!CURRENT){
+        alert("موردی پیدا نشد");
+        return;
+    }
+
+    if(!CURRENT.__rowId){
+        CURRENT.__rowId =
+            Date.now() + "_" + Math.random().toString(16).slice(2);
+    }
+
+    const grid = document.getElementById("agGrid");
+
+    if(!grid){
+        alert("بخش نمایش اطلاعات (agGrid) پیدا نشد");
+        return;
+    }
+
+    grid.innerHTML = "";
+
+   const SHOW_FIELDS = [
+    "هات لاین",
+    "وضعیت",
+    "سطح دسترسی",
+    "نوع نمایندگی",
+    "کد دفتر/نام شرکت/نام فروشگاه",
+    "نام",
+    "نام خانوادگی",
+    "استان",
+    "شهر",
+    "نشانی",
+    "منطقه شهرداری",
+    "کد پستی",
+    "تلفن ثابت",
+    "تلفن ثابت 2",
+    "موبایل",
+    "موبایل 2",
+    "فکس"
+];
+
+    SHOW_FIELDS.forEach(k=>{
+
+        const val = CURRENT[k] ?? "";
+
+        grid.innerHTML += `
+        <div class="ab">
+            <label>${k}</label>
+            <div class="v" contenteditable="true">${val}</div>
+        </div>
+        `;
+    });
+
+    document.getElementById("visitSuggestion").value =
+        CURRENT["اسناد جمع‌آوری شده"] || "";
+
+    document.getElementById("shopExists").value =
+        CURRENT["موجودی سیم‌کارت"] || "";
+
+    document.getElementById("collectableDocs").value =
+        CURRENT["اسناد قابل جمع‌آوری"] || "";
+
+    document.getElementById("pastOpportunities").value =
+        CURRENT["فروش ماه گذشته"] || "";
+
+    document.getElementById("visitLast").value =
+        CURRENT["تاریخ آخرین بازدید"] || "";
+
+    const latBox = document.getElementById("fileLatitude");
+    const lonBox = document.getElementById("fileLongitude");
+
+    if(latBox){
+        latBox.value = CURRENT["عرض جغرافیایی (N)"] || "";
+    }
+
+    if(lonBox){
+        lonBox.value = CURRENT["طول جغرافیایی (E)"] || "";
+    }
+
+    document.getElementById("agBox")?.classList.remove("hidden");
+}
+/* ===================================================== */
+/* SAVE CURRENT */
+/* ===================================================== */
+function saveCurrent(){
+
+    if(!CURRENT) return;
+
+    let edited = {...CURRENT};
+
+    // =========================
+    // تشخیص تغییرات در فیلدهای اکسل
+    // =========================
+
+    document.querySelectorAll("#agGrid .ab").forEach(el=>{
+
+        let key = el.querySelector("label").innerText;
+        let val = el.querySelector(".v").innerText;
+
+        if(String(CURRENT[key]) !== String(val)){
+
+            if(!CHANGED[CURRENT.__rowId]){
+                CHANGED[CURRENT.__rowId] = {};
+            }
+
+            CHANGED[CURRENT.__rowId][key] = true;
+        }
+
+        edited[key] = val;
+    });
+
+    // =========================
+    // اطلاعات بازدید
+    // =========================
+
+    edited.visitorName       = document.getElementById("visitorName")?.value || "";
+    edited.visitDate         = document.getElementById("visitDate")?.value || getShamsiDate();
+    edited.visitStartTime    = document.getElementById("visitStartTime")?.value || "";
+    edited.visitEndTime = document.getElementById("visitEndTime")?.value || getLocalTime();
+    edited.visitLast         = document.getElementById("visitLast")?.value || "";
+
+    edited.visitSuggestion   = document.getElementById("visitSuggestion")?.value || "";
+edited.shopExists        = document.getElementById("shopExists")?.value || "";
+
+edited.collectableDocs  =
+    document.getElementById("collectableDocs")?.value || "";
+
+edited.pastOpportunities =
+    document.getElementById("pastOpportunities")?.value || "";
+
+edited.visitLast =
+    document.getElementById("visitLast")?.value || "";
+
+edited.note =
+    document.getElementById("note")?.value || "";
+
+    // =========================
+    // وضعیت نمایندگی
+    // =========================
+
+    let agencyStatus = document.querySelector('input[name="agencyStatus"]:checked');
+    edited.agencyStatus = agencyStatus ? agencyStatus.value : "";
+
+    // =========================
+    // نوع بازدید
+    // =========================
+
+    let visitType = document.querySelector('input[name="visitType"]:checked');
+    edited.visitType = visitType ? visitType.value : "";
+
+    // =========================
+    // ارزیابی مهارت
+    // =========================
+
+    function getSkill(name){
+        let selected = document.querySelector(`input[name="${name}"]:checked`);
+        return selected ? selected.value : "";
+    }
+
+    edited.m1 = getSkill("m1");
+    edited.m2 = getSkill("m2");
+    edited.m3 = getSkill("m3");
+    edited.m4 = getSkill("m4");
+    edited.m5 = getSkill("m5");
+
+    // =========================
+    // موقعیت مکانی
+    // =========================
+
+    edited.fileLatitude      = document.getElementById("fileLatitude")?.value || "";
+    edited.fileLongitude     = document.getElementById("fileLongitude")?.value || "";
+    edited.gpsLatitude       = document.getElementById("gpsLatitude")?.value || "";
+    edited.gpsLongitude      = document.getElementById("gpsLongitude")?.value || "";
+
+    // ✅ اضافه شد: ثبت تغییر GPS برای اکسل (سبز شدن)
+    if(CURRENT.fileLatitude !== edited.fileLatitude){
+        if(!CHANGED[CURRENT.__rowId]) CHANGED[CURRENT.__rowId] = {};
+        CHANGED[CURRENT.__rowId]["عرض جغرافیایی فایل"] = true;
+    }
+
+    if(CURRENT.fileLongitude !== edited.fileLongitude){
+        if(!CHANGED[CURRENT.__rowId]) CHANGED[CURRENT.__rowId] = {};
+        CHANGED[CURRENT.__rowId]["طول جغرافیایی فایل"] = true;
+    }
+
+    if(CURRENT.gpsLatitude !== edited.gpsLatitude){
+        if(!CHANGED[CURRENT.__rowId]) CHANGED[CURRENT.__rowId] = {};
+        CHANGED[CURRENT.__rowId]["عرض GPS"] = true;
+    }
+
+    if(CURRENT.gpsLongitude !== edited.gpsLongitude){
+        if(!CHANGED[CURRENT.__rowId]) CHANGED[CURRENT.__rowId] = {};
+        CHANGED[CURRENT.__rowId]["طول GPS"] = true;
+    }
+
+    edited.locationType      = document.getElementById("locationType")?.value || "";
+    edited.locationPlaceType = document.getElementById("locationPlaceType")?.value || "";
+    edited.locationStatus    = document.getElementById("locationStatus")?.value || "";
+    edited.shopArea          = document.getElementById("shopArea")?.value || "";
+
+    // =========================
+    // دید نمایندگی
+    // =========================
+
+    let outerView = document.querySelector('input[name="outerView"]:checked');
+    edited.outerView = outerView ? outerView.value : "";
+
+    let outerRightel = document.querySelector('input[name="outerRightel"]:checked');
+    edited.outerRightel = outerRightel ? outerRightel.value : "";
+
+    let innerView = document.querySelector('input[name="innerView"]:checked');
+    edited.innerView = innerView ? innerView.value : "";
+
+    let innerRightel = document.querySelector('input[name="innerRightel"]:checked');
+    edited.innerRightel = innerRightel ? innerRightel.value : "";
+
+    // =========================
+    // برندینگ
+    // =========================
+
+    const brandingItems = [
+        "signboard","glassmesh","awning","decoration","clock","sticker",
+        "poster","brochure","stand","dangler","lightbox",
+        "beachflag","banner","other"
+    ];
+
+    const brandingLabels = {
+        signboard: "تابلو سردر",
+        glassmesh: "مش شیشه",
+        awning: "سایبان",
+        decoration: "دکوراسیون اختصاصی",
+        clock: "ساعت دیواری",
+        sticker: "استیکر",
+        poster: "پوستر",
+        brochure: "بروشور و فلایر",
+        stand: "استند",
+        dangler: "دانگلر",
+        lightbox: "لایت باکس",
+        beachflag: "پرچم ساحلی",
+        banner: "بنر",
+        other: "سایر"
+    };
+
+    brandingItems.forEach(item=>{
+
+        let selected = [];
+
+        if(document.querySelector(`input[name="branding_${item}_rightel"]`)?.checked) selected.push("رایتل");
+        if(document.querySelector(`input[name="branding_${item}_irancell"]`)?.checked) selected.push("ایرانسل");
+        if(document.querySelector(`input[name="branding_${item}_hamrah"]`)?.checked) selected.push("همراه اول");
+        if(document.querySelector(`input[name="branding_${item}_other"]`)?.checked) selected.push("سایر");
+
+        edited[brandingLabels[item]] = selected.join(" | ");
+    });
+edited["توضیحات برند"] = document.getElementById("brandingNote")?.value || "";
+
+
+    // =========================
+    // عکس‌ها
+    // =========================
+const hotline = edited["هات لاین"] || "agent";
+const date = (edited.visitDate || getShamsiDate()).replaceAll("/", "");
+const photoKey = `${hotline}_${date}`;
+
+// ساخت ساختار اگر وجود ندارد
+if(!PHOTOS[photoKey]){
+    PHOTOS[photoKey] = {
+        hotline,
+        date,
+        items: []
+    };
+}
+
+    // =========================
+    // ذخیره در CACHE
+    // =========================
+
+    CACHE.push(edited);
+    CURRENT = edited;
+
+    renderPhotos();
+
+    setTimeout(() => {
+        dbSave("DATA", DATA);
+        dbSave("CACHE", CACHE);
+        dbSave("CHANGED", CHANGED);
+        dbSave("PHOTOS", PHOTOS);
+    }, 0);
+
+    alert("ذخیره شد");
+}
+
+/* ===================================================== */
+/* GPS */
+/* ===================================================== */
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const btn = document.getElementById("btnGetGps");
+    if (!btn) return;
+
+    btn.addEventListener("click", function () {
+
+        if (!navigator.geolocation) {
+            alert("GPS در این مرورگر پشتیبانی نمی‌شود");
+            return;
+        }
+
+        if (!window.isSecureContext) {
+            alert("برای دریافت GPS باید صفحه با HTTPS باز شود");
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+
+                const lat = position.coords.latitude.toFixed(6);
+                const lon = position.coords.longitude.toFixed(6);
+
+                document.getElementById("gpsLatitude").value = lat;
+                document.getElementById("gpsLongitude").value = lon;
+
+                if (CURRENT) {
+                    if (!CHANGED[CURRENT.__rowId]) CHANGED[CURRENT.__rowId] = {};
+                    CHANGED[CURRENT.__rowId]["عرض GPS"] = true;
+                    CHANGED[CURRENT.__rowId]["طول GPS"] = true;
+                }
+
+            },
+            function () {
+                alert("GPS پیدا نشد. لوکیشن گوشی و مجوز مرورگر را روشن کنید، سپس دوباره بزنید.");
+            },
+            {
+                enableHighAccuracy: false,
+                timeout: 20000,
+                maximumAge: 60000
+            }
+        );
+
+    });
+
+});
+
+
+function exportExcel(){
+
+    if(!CACHE.length){
+        alert("هیچ داده‌ای برای خروجی وجود ندارد");
+        return;
+    }
+
+    const SHOW_FIELDS = [
+        "هات لاین","وضعیت","سطح دسترسی","نوع نمایندگی","کد دفتر/نام شرکت/نام فروشگاه",
+        "نام","نام خانوادگی","استان","شهر","نشانی","منطقه شهرداری","مناطق پشتیبانی",
+        "تلفن ثابت","تلفن ثابت 2","موبایل","موبایل 2","فکس"
+    ];
+
+    const filtered = CACHE.map(row => {
+
+        let obj = {};
+
+        SHOW_FIELDS.forEach(k => {
+            obj[k] = row[k] || "";
+        });
+
+        obj["نام بازدیدکننده"] = row.visitorName || "";
+        obj["تاریخ بازدید"] = row.visitDate || "";
+        obj["ساعت شروع"] = row.visitStartTime || "";
+        obj["ساعت پایان"] = row.visitEndTime || "";
+        obj["یادداشت"] = row.note || "";
+
+        obj["تاریخ آخرین بازدید"] = row.visitLast || "";
+        obj["اسناد جمع‌آوری شده"] = row.visitSuggestion || "";
+        obj["موجودی سیم‌کارت"] = row.shopExists || "";
+        obj["اسناد قابل جمع‌آوری"] = row.collectableDocs || "";
+        obj["فروش ماه گذشته"] = row.pastOpportunities || "";
+
+        obj["وضعیت نمایندگی"] = row.agencyStatus || "";
+        obj["نوع بازدید"] = row.visitType || "";
+
+        obj["مهارت در استفاده از سامانه و ارائه خدمات"] = row.m1 || "";
+        obj["مهارت در استفاده از ایمیل نمایندگان"] = row.m2 || "";
+        obj["مهارت در تکمیل، بایگانی مدارک ثبت نام و احراز هویت"] = row.m3 || "";
+        obj["تسلط بر جشنواره و طرح‌های تجاری رایتل"] = row.m4 || "";
+        obj["تسلط بر کدهای دستوری و نرم‌افزارهای رایتل"] = row.m5 || "";
+
+        obj["عرض جغرافیایی فایل"] = row.fileLatitude || "";
+        obj["طول جغرافیایی فایل"] = row.fileLongitude || "";
+        obj["عرض GPS"] = row.gpsLatitude || "";
+        obj["طول GPS"] = row.gpsLongitude || "";
+
+        obj["نوع موقعیت"] = row.locationType || "";
+        obj["نوع محل"] = row.locationPlaceType || "";
+        obj["وضعیت موقعیت"] = row.locationStatus || "";
+        obj["مساحت فروشگاه"] = row.shopArea || "";
+
+        obj["دید بیرونی"] = row.outerView || "";
+        obj["رایتل بیرونی"] = row.outerRightel || "";
+        obj["دید داخلی"] = row.innerView || "";
+        obj["رایتل داخلی"] = row.innerRightel || "";
+
+        obj["تابلو سردر"] = row["تابلو سردر"] || "";
+        obj["مش شیشه"] = row["مش شیشه"] || "";
+        obj["سایبان"] = row["سایبان"] || "";
+        obj["دکوراسیون اختصاصی"] = row["دکوراسیون اختصاصی"] || "";
+        obj["ساعت دیواری"] = row["ساعت دیواری"] || "";
+        obj["استیکر"] = row["استیکر"] || "";
+        obj["پوستر"] = row["پوستر"] || "";
+        obj["بروشور و فلایر"] = row["بروشور و فلایر"] || "";
+        obj["استند"] = row["استند"] || "";
+        obj["دانگلر"] = row["دانگلر"] || "";
+        obj["لایت باکس"] = row["لایت باکس"] || "";
+        obj["پرچم ساحلی"] = row["پرچم ساحلی"] || "";
+        obj["بنر"] = row["بنر"] || "";
+        obj["سایر"] = row["سایر"] || "";
+
+        const hotline = row["هات لاین"] || "agent";
+        const date = (row.visitDate || getShamsiDate()).replaceAll("/", "");
+        const photoKey = `${hotline}_${date}`;
+
+        const photos = PHOTOS[photoKey]?.items || [];
+
+        obj["تصویر 1"] = photos[0]?.name || "";
+        obj["تصویر 2"] = photos[1]?.name || "";
+        obj["تصویر 3"] = photos[2]?.name || "";
+        obj["تصویر 4"] = photos[3]?.name || "";
+
+        obj["توضیحات برند"] = row["توضیحات برند"] || "";
+
+        obj.__rowId = row.__rowId || "";
+
+        return obj;
+    });
+
+const lockColumns = ["ساعت شروع","ساعت پایان"];
+
+const keys = Object.keys(filtered[0] || {}).filter(k => k !== "__rowId");
+
+const exportRows = filtered.map(row => {
+    const clean = {};
+    keys.forEach(k => clean[k] = row[k]);
+    return clean;
+});
+
+const ws = XLSX.utils.json_to_sheet(exportRows, { header: keys });
+const wb = XLSX.utils.book_new();
+
+const range = XLSX.utils.decode_range(ws["!ref"]);
+
+
+/* ✅ مرحله مهم: اول همه سلول‌ها Unlock شوند */
+for(const addr in ws){
+    if(addr[0] === "!") continue;
+    ws[addr].s = ws[addr].s || {};
+    ws[addr].s.protection = { locked:false, hidden:false };
+}
+
+
+for(let R = range.s.r; R <= range.e.r; R++){
+    for(let C = range.s.c; C <= range.e.c; C++){
+
+        const cellRef = XLSX.utils.encode_cell({ r:R, c:C });
+
+        if(!ws[cellRef]){
+            ws[cellRef] = { t:"s", v:"" };
+        }
+
+        const header = keys[C];
+        const shouldLock = lockColumns.includes(header);
+
+        ws[cellRef].s = ws[cellRef].s || {};
+        ws[cellRef].s.protection = {
+            locked: shouldLock,
+            hidden: false
+        };
+    }
+}
+
+
+filtered.forEach((row, rIndex) => {
+    const rowId = row.__rowId;
+    if(!rowId || !CHANGED[rowId]) return;
+
+    keys.forEach((key, cIndex) => {
+        if(CHANGED[rowId][key]){
+
+            const cellRef = XLSX.utils.encode_cell({
+                r: rIndex + 1,
+                c: cIndex
+            });
+
+            if(!ws[cellRef]){
+                ws[cellRef] = { t:"s", v:"" };
+            }
+
+            ws[cellRef].s = ws[cellRef].s || {};
+
+            ws[cellRef].s.fill = {
+                patternType:"solid",
+                fgColor:{ rgb:"00FF00" }
+            };
+
+            ws[cellRef].s.protection = {
+                locked: lockColumns.includes(key),
+                hidden:false
+            };
+
+        }
+    });
+});
+
+ws["!protect"] = {
+    password:"1234",
+    selectLockedCells:false,
+    selectUnlockedCells:true,
+    formatCells:true,
+    formatColumns:true,
+    formatRows:true,
+    insertColumns:false,
+    insertRows:false,
+    deleteColumns:false,
+    deleteRows:false,
+    sort:false,
+    autoFilter:false,
+    pivotTables:false
+};
+
+XLSX.utils.book_append_sheet(wb, ws, "report");
+XLSX.writeFile(wb, "output.xlsx");
+
+}
+
+
+
+function resetForm(){
+
+    document.querySelectorAll("input").forEach(el=>{
+
+        if(
+            el.id === "excelFile" ||
+            el.id === "hl"
+        ){
+            return;
+        }
+
+        if(el.type === "radio" || el.type === "checkbox"){
+            el.checked = false;
+        }else{
+            el.value = "";
+        }
+    });
+
+    document.querySelectorAll("select").forEach(el=>{
+        el.selectedIndex = 0;
+    });
+
+    document.querySelectorAll("textarea").forEach(el=>{
+        el.value = "";
+    });
+
+    const photoBox = document.getElementById("photoBox");
+    if(photoBox) photoBox.innerHTML = "";
+    photoCounter = 0;
+
+    CURRENT = null;
+}
+
+
+/* ===================================================== */
+/* CLEAR PROJECT */
+/* ===================================================== */
+
+function clearProject(){
+
+    if(!confirm("کل پروژه پاک شود؟")){
+        return;
+    }
+
+    CACHE = [];
+    DATA = [];
+    CHANGED = {};
+    PHOTOS = {};
+    CURRENT = null;
+
+    dbDelete("CACHE");
+    dbDelete("DATA");
+    dbDelete("CHANGED");
+    dbDelete("PHOTOS");
+
+    resetForm();
+
+    const grid = document.getElementById("agGrid");
+    if(grid){
+        grid.innerHTML = "";
+    }
+
+    const photoBox = document.getElementById("photoBox");
+    if(photoBox){
+        photoBox.innerHTML = "";
+    }
+
+    document.getElementById("agBox")?.classList.add("hidden");
+
+    alert("پروژه پاک شد");
+}
+
+let photoCounter = 0;
+
+function createPhotoInput(index){
+    const box = document.getElementById("photoBox");
+    const div = document.createElement("div");
+    div.className = "photoItem";
+
+    div.innerHTML = `
+        <div>تصویر ${index}</div>
+        <div style="display:flex; gap:8px; margin-top:8px">
+            <button type="button" class="bn btnCamera">دوربین</button>
+            <button type="button" class="bn btnGallery">گالری</button>
+        </div>
+        <input type="file" accept="image/*" capture="environment" class="photoInputCamera" style="display:none">
+        <input type="file" accept="image/*" class="photoInputGallery" style="display:none">
+        <img class="photoPreview" style="display:none; width:100%; margin-top:8px; border-radius:10px;">
+    `;
+
+    const cameraBtn = div.querySelector(".btnCamera");
+    const galleryBtn = div.querySelector(".btnGallery");
+    const cameraInput = div.querySelector(".photoInputCamera");
+    const galleryInput = div.querySelector(".photoInputGallery");
+    const img = div.querySelector("img");
+
+    cameraBtn.onclick = () => cameraInput.click();
+    galleryBtn.onclick = () => galleryInput.click();
+
+    function handlePhoto(file){
+        if(!file) return;
+
+        const url = URL.createObjectURL(file);
+        img.src = url;
+        img.style.display = "block";
+
+        const hotline = CURRENT?.["هات لاین"] || "agent";
+        const date = (CURRENT?.visitDate || getShamsiDate()).replaceAll("/", "");
+        const photoKey = `${hotline}_${date}`;
+
+        if(!PHOTOS[photoKey]){
+            PHOTOS[photoKey] = { hotline, date, items: [] };
+        }
+
+        PHOTOS[photoKey].items[index - 1] = {
+            blob: file,
+            name: file.name
+        };
+
+        if(div === box.lastElementChild){
+            photoCounter++;
+            createPhotoInput(photoCounter + 1);
+        }
+    }
+
+    cameraInput.onchange = function(){
+        handlePhoto(this.files[0]);
+    };
+
+    galleryInput.onchange = function(){
+        handlePhoto(this.files[0]);
+    };
+
+    box.appendChild(div);
+}
+
+
+function getPhotoKey(obj){
+    const hotline = obj?.["هات لاین"] || "agent";
+    const date = (obj?.visitDate || getShamsiDate()).replaceAll("/", "");
+    return `${hotline}_${date}`;
+}
+
+</script>
+
+
+<div class="smallTitle">تصاویر بازدید</div>
+
+<div id="photoBox" class="photoBox"></div>
+
+<!-- این دکمه را دقیقاً بعد از div با id="photoBox" قرار بده -->
+<button type="button" class="bn" onclick="if(document.getElementById('photoBox').innerHTML === '') createPhotoInput(1)">
+    افزودن عکس جدید
+</button>
+
+
+<!-- =============================== -->
+<!-- دکمه‌های عملیات -->
+<!-- =============================== -->
+
+<button type="button" class="bn" onclick="saveCurrent()">
+    ذخیره سازی موقت
+</button>
+
+
+<button type="button" class="bn" onclick="clearProject()">
+    پاک کردن پروژه
+</button>
+
+<!-- =============================== -->
+<!-- خروجی نهایی -->
+<!-- =============================== -->
+
+<button type="button" class="bn" onclick="exportExcel()">
+    خروجی اکسل
+</button>
+
+<button type="button" class="bn" onclick="exportZipWithImages()">
+    خروجی ZIP
+</button>
+
+</div> <!-- پایان agBox -->
+
+</div> <!-- پایان wrap اصلی -->
+
+</body>
+</html>
